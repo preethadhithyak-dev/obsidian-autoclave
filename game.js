@@ -322,6 +322,7 @@
       this.laneFlash = [0, 0, 0, 0];
       this.valveActive = [0, 0, 0, 0];
       this.valveSeq = new Set();
+      this.polarity = ["EMBER", "VITRIC"]; // Left & Right polarity blocks
       this.particles = [];
       this.steamPuffs = [];
       this.ambientSteam = [];
@@ -428,6 +429,20 @@
         if (this.state !== "PLAYING") return;
         const rect = canvas.getBoundingClientRect();
         const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+        const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+
+        // Check Polarity Blocks (Left & Right of hit zone)
+        if (y >= 518 && y <= 572) {
+          if (x >= 26 && x <= 96) {
+            this.togglePolarity(0);
+            return;
+          }
+          if (x >= canvas.width - 96 && x <= canvas.width - 26) {
+            this.togglePolarity(1);
+            return;
+          }
+        }
+
         const laneWidth = 110;
         const startX = (canvas.width - laneWidth * 4) / 2;
         const lane = Math.floor((x - startX) / laneWidth);
@@ -603,6 +618,30 @@
       const weighted =
         this.counts.PERFECT * 1 + this.counts.GREAT * 0.75 + this.counts.GOOD * 0.5;
       return (weighted / total) * 100;
+    }
+
+    togglePolarity(idx) {
+      this.polarity[idx] = this.polarity[idx] === "EMBER" ? "VITRIC" : "EMBER";
+      this.score += 25;
+      this.audio.playHitSfx("GREAT");
+      this.updateHUD();
+
+      const bx = idx === 0 ? 61 : canvas.width - 61;
+      const color = this.polarity[idx] === "EMBER" ? "#ff6a00" : "#00e5ff";
+      for (let i = 0; i < 8; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 50 + Math.random() * 110;
+        this.particles.push({
+          x: bx,
+          y: 545,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0.35,
+          maxLife: 0.35,
+          color,
+          size: 2.5,
+        });
+      }
     }
 
     activateSteamValve(idx) {
@@ -928,10 +967,42 @@
       }
       ctx.globalAlpha = 1;
 
-      // Left-side Pressure / Integrity Gauge
+      // Left-side Pressure / Integrity Gauge & Polarity Blocks
       this.drawPressureGauge(46, 120, 28, 380);
+      this.drawPolarityBlocks();
 
       ctx.restore();
+    }
+
+    drawPolarityBlocks() {
+      const blocks = [
+        { x: 26, y: 518, w: 70, h: 54, idx: 0 },
+        { x: canvas.width - 96, y: 518, w: 70, h: 54, idx: 1 },
+      ];
+      for (const b of blocks) {
+        const mode = this.polarity[b.idx];
+        const color = mode === "EMBER" ? "#ff6a00" : "#00e5ff";
+        ctx.save();
+        ctx.fillStyle = "#121521";
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.roundRect(b.x, b.y, b.w, b.h, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = color;
+        ctx.font = "bold 11px Consolas, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(mode, b.x + b.w / 2, b.y + 24);
+        ctx.fillStyle = "#8b93ab";
+        ctx.font = "10px Segoe UI, sans-serif";
+        ctx.fillText("CLICK", b.x + b.w / 2, b.y + 41);
+        ctx.restore();
+      }
     }
 
     drawVitricAssembly(startX, totalWidth, hitY) {
