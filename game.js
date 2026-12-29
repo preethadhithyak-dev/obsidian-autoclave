@@ -294,8 +294,10 @@
       this.laneFlash = [0, 0, 0, 0];
       this.particles = [];
       this.steamPuffs = [];
+      this.ambientSteam = [];
       this.floatingTexts = [];
       this.shake = 0;
+      this.envTime = 0;
 
       this.resetStats();
       this.bindUI();
@@ -611,6 +613,31 @@
     }
 
     update(dt) {
+      this.envTime += dt;
+
+      // Ambient quarry steam
+      if (Math.random() < dt * 7) {
+        const side = Math.random() < 0.5 ? 0 : 1;
+        const x = side === 0 ? 25 + Math.random() * 115 : canvas.width - 140 + Math.random() * 115;
+        this.ambientSteam.push({
+          x,
+          y: canvas.height - 24 - Math.random() * 40,
+          vx: (Math.random() - 0.5) * 14,
+          vy: -28 - Math.random() * 32,
+          r: 10 + Math.random() * 16,
+          life: 1.6 + Math.random() * 0.9,
+          maxLife: 2.5,
+        });
+      }
+      for (let i = this.ambientSteam.length - 1; i >= 0; i--) {
+        const s = this.ambientSteam[i];
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.r += 10 * dt;
+        s.life -= dt;
+        if (s.life <= 0) this.ambientSteam.splice(i, 1);
+      }
+
       if (this.state !== "PLAYING") return;
 
       const t = this.songTime();
@@ -669,9 +696,8 @@
         ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
       }
 
-      // Background
-      ctx.fillStyle = "#08090e";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      // Volcanic Glass Quarry Environment
+      this.drawQuarryEnvironment();
 
       const laneWidth = 110;
       const totalWidth = laneWidth * 4;
@@ -785,6 +811,96 @@
       this.drawPressureGauge(46, 120, 28, 380);
 
       ctx.restore();
+    }
+
+    drawQuarryEnvironment() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const pulse = 0.65 + 0.35 * Math.sin(this.envTime * 2.2);
+
+      // Deep volcanic cavern gradient
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+      bgGrad.addColorStop(0, "#07070c");
+      bgGrad.addColorStop(0.65, "#110d14");
+      bgGrad.addColorStop(1, "#240d08");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Glowing lava pool at the base of the quarry
+      const lavaGrad = ctx.createLinearGradient(0, h - 70, 0, h);
+      lavaGrad.addColorStop(0, "rgba(255, 80, 0, 0)");
+      lavaGrad.addColorStop(0.55, `rgba(255, 72, 0, ${0.28 * pulse})`);
+      lavaGrad.addColorStop(1, `rgba(255, 140, 20, ${0.75 * pulse})`);
+      ctx.fillStyle = lavaGrad;
+      ctx.fillRect(0, h - 70, w, 70);
+
+      // Jagged obsidian quarry cliffs (left & right)
+      ctx.fillStyle = "#0b0c12";
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(145, 0);
+      ctx.lineTo(120, 140);
+      ctx.lineTo(155, 290);
+      ctx.lineTo(115, 450);
+      ctx.lineTo(150, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(w, 0);
+      ctx.lineTo(w - 145, 0);
+      ctx.lineTo(w - 115, 160);
+      ctx.lineTo(w - 155, 320);
+      ctx.lineTo(w - 120, 470);
+      ctx.lineTo(w - 150, h);
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Glowing lava fissures in quarry walls
+      ctx.strokeStyle = `rgba(255, 94, 0, ${0.45 * pulse})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(18, 520);
+      ctx.lineTo(72, 460);
+      ctx.lineTo(115, 450);
+      ctx.moveTo(w - 18, 500);
+      ctx.lineTo(w - 78, 440);
+      ctx.lineTo(w - 120, 470);
+      ctx.stroke();
+
+      // Dark obsidian platforms with glassy specular edges
+      const platforms = [
+        { x: 10, y: 210, pw: 122, ph: 18 },
+        { x: 22, y: 370, pw: 112, ph: 16 },
+        { x: w - 132, y: 180, pw: 122, ph: 18 },
+        { x: w - 134, y: 345, pw: 112, ph: 16 },
+        { x: w - 142, y: 505, pw: 126, ph: 18 },
+      ];
+      for (const p of platforms) {
+        ctx.fillStyle = "#141622";
+        ctx.beginPath();
+        ctx.roundRect(p.x, p.y, p.pw, p.ph, 4);
+        ctx.fill();
+
+        // Glassy obsidian rim highlight
+        ctx.strokeStyle = "rgba(130, 175, 220, 0.25)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(p.x + 4, p.y + 1);
+        ctx.lineTo(p.x + p.pw - 4, p.y + 1);
+        ctx.stroke();
+      }
+
+      // Ambient rising steam
+      for (const s of this.ambientSteam) {
+        const a = Math.max(0, (s.life / s.maxLife) * 0.16);
+        ctx.fillStyle = `rgba(205, 220, 240, ${a})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     drawPressureGauge(x, y, w, h) {
