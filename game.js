@@ -742,15 +742,23 @@
         this.updateHUD();
       }
 
-      // Cycle-driven rhythm check
-      if (this.cycleCue && this.cycleCue.valveIdx === idx) {
-        this.clearCycleCue();
-        this.score += 200;
-        this.pressure = Math.min(100, this.pressure + 8);
-        this.vitricCharge = Math.min(100, this.vitricCharge + 15);
-        this.audio.playHitSfx("PERFECT");
-        this.spawnFloatingText(idx, "VALVE SYNC +200", "#2ee59d");
-        this.updateHUD();
+      // Cycle-driven rhythm check (supports single & dual target challenges)
+      if (this.cycleCue && this.cycleCue.targets.has(idx)) {
+        this.cycleCue.targets.delete(idx);
+        const btn = document.querySelector(`.valve-btn[data-valve="${idx}"]`);
+        if (btn) btn.classList.remove("cue");
+
+        if (this.cycleCue.targets.size === 0) {
+          const isDual = this.cycleCue.isDual;
+          this.clearCycleCue();
+          const bonus = isDual ? 350 : 200;
+          this.score += bonus;
+          this.pressure = Math.min(100, this.pressure + (isDual ? 12 : 8));
+          this.vitricCharge = Math.min(100, this.vitricCharge + (isDual ? 20 : 15));
+          this.audio.playHitSfx("PERFECT");
+          this.spawnFloatingText(idx, isDual ? `DUAL SYNC +${bonus}` : `VALVE SYNC +${bonus}`, "#2ee59d");
+          this.updateHUD();
+        }
       }
     }
 
@@ -910,22 +918,30 @@
       }
       this.prevPressure = this.pressure;
 
-      // Cycle-driven Steam Valve Rhythm Cue
+      // Cycle-driven Steam Valve Rhythm Cue (Single or Dual Target Challenge)
       if (!this.cycleCue) {
         this.nextCycleIn -= dt;
         if (this.nextCycleIn <= 0) {
-          const vIdx = Math.floor(Math.random() * 4);
+          const isDual = this.selectedTrackIdx >= 1;
+          const v1 = Math.floor(Math.random() * 4);
+          const targets = new Set([v1]);
+          if (isDual) {
+            const v2 = (v1 + 1 + Math.floor(Math.random() * 3)) % 4;
+            targets.add(v2);
+          }
           const dur = this.track ? this.track.valveCueDuration : 2.0;
           const interval = this.track ? this.track.valveCueInterval : 5.5;
-          this.cycleCue = { valveIdx: vIdx, timer: dur, duration: dur };
+          this.cycleCue = { targets, isDual, timer: dur, duration: dur };
           this.nextCycleIn = interval;
-          const btn = document.querySelector(`.valve-btn[data-valve="${vIdx}"]`);
-          if (btn) btn.classList.add("cue");
+          for (const vIdx of targets) {
+            const btn = document.querySelector(`.valve-btn[data-valve="${vIdx}"]`);
+            if (btn) btn.classList.add("cue");
+          }
         }
       } else {
         this.cycleCue.timer -= dt;
         if (this.cycleCue.timer <= 0) {
-          const missedIdx = this.cycleCue.valveIdx;
+          const missedIdx = [...this.cycleCue.targets][0] ?? 0;
           this.clearCycleCue();
           this.pressure = Math.max(0, this.pressure - 8);
           this.shake = 5;
@@ -1427,24 +1443,25 @@
 
     drawCycleCue() {
       if (!this.cycleCue) return;
-      const { valveIdx, timer, duration } = this.cycleCue;
+      const { targets, isDual, timer, duration } = this.cycleCue;
       const pct = Math.max(0, timer / duration);
       const cx = canvas.width / 2;
       const cy = 62;
+      const labelList = [...targets].map((v) => `[${v + 1}]`).join(" + ");
 
       ctx.save();
       ctx.fillStyle = "rgba(15, 17, 28, 0.92)";
-      ctx.strokeStyle = "#ff6a00";
+      ctx.strokeStyle = isDual ? "#00e5ff" : "#ff6a00";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(cx - 120, cy - 22, 240, 44, 8);
+      ctx.roundRect(cx - 125, cy - 22, 250, 44, 8);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = "#ffb37a";
+      ctx.fillStyle = isDual ? "#80ffea" : "#ffb37a";
       ctx.font = "bold 12px Consolas, monospace";
       ctx.textAlign = "center";
-      ctx.fillText(`CYCLE CUE: PRESS [${valveIdx + 1}] V${valveIdx + 1}`, cx, cy - 2);
+      ctx.fillText(isDual ? `DUAL CUE: PRESS ${labelList}` : `CYCLE CUE: PRESS ${labelList}`, cx, cy - 2);
 
       // Countdown bar
       ctx.fillStyle = "#1d2030";
