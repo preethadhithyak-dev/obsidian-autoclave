@@ -365,6 +365,7 @@
         { id: "TRAY-03", progress: 0, done: false },
       ];
       this.activeTrayIdx = 0;
+      this.bridgesFormed = 0;
       this.chart = null;
       this.startAudioTime = 0;
       this.pauseAudioTime = 0;
@@ -919,6 +920,7 @@
 
       if (isConnected && !this.bridgeActive) {
         this.bridgeActive = true;
+        this.bridgesFormed++;
         this.score += 100;
         this.audio.playHitSfx("PERFECT");
         this.spawnFloatingText(1, "BRIDGE FORMED +100", "#80ffea");
@@ -1096,6 +1098,9 @@
       this.drawSealedTrays();
       this.drawPolarityBlocks();
       this.drawCycleCue();
+      if (this.selectedTrackIdx === 0) {
+        this.drawObjectives();
+      }
 
       ctx.restore();
     }
@@ -1420,6 +1425,34 @@
       ctx.fillRect(cx - 100, cy + 8, 200, 6);
       ctx.fillStyle = pct < 0.35 ? "#ff3b5c" : "#ff6a00";
       ctx.fillRect(cx - 100, cy + 8, 200 * pct, 6);
+      ctx.restore();
+    }
+
+    drawObjectives() {
+      const sterilizedCount = this.trays.filter((t) => t.done).length;
+      const trayDone = sterilizedCount >= 3;
+      const bridgeDone = this.bridgesFormed >= 1;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(15, 17, 28, 0.88)";
+      ctx.strokeStyle = "#2b3044";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(14, 16, 146, 68, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ff6a00";
+      ctx.font = "bold 10px Consolas, monospace";
+      ctx.textAlign = "left";
+      ctx.fillText("LVL 1 OBJECTIVES", 22, 32);
+
+      ctx.fillStyle = trayDone ? "#2ee59d" : "#eef1f8";
+      ctx.font = "10px Consolas, monospace";
+      ctx.fillText(`${trayDone ? "[✓]" : "[ ]"} Trays: ${sterilizedCount}/3`, 22, 50);
+
+      ctx.fillStyle = bridgeDone ? "#2ee59d" : "#eef1f8";
+      ctx.fillText(`${bridgeDone ? "[✓]" : "[ ]"} Bridge: ${Math.min(1, this.bridgesFormed)}/1`, 22, 68);
       ctx.restore();
     }
 
