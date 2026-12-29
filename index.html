@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBSIDIAN AUTOCLAVE // Rhythm Protocol</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="hud-bar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>OBSIDIAN AUTOCLAVE</span>
+      </div>
+      <div class="hud-stats">
+        <div class="stat-box">
+          <span class="stat-label">SCORE</span>
+          <span id="hud-score" class="stat-value">000000</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">COMBO</span>
+          <span id="hud-combo" class="stat-value">0x</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">ACCURACY</span>
+          <span id="hud-acc" class="stat-value">100.0%</span>
+        </div>
+      </div>
+      <div class="hud-controls">
+        <button id="btn-mute" class="icon-btn" title="Toggle Audio">🔊</button>
+        <button id="btn-pause" class="icon-btn" title="Pause (Esc)" disabled>⏸</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="gameCanvas" width="760" height="640"></canvas>
+
+      <!-- MENU OVERLAY -->
+      <section id="overlay-menu" class="overlay active">
+        <div class="panel">
+          <p class="eyebrow">THERMAL RHYTHM PROTOCOL</p>
+          <h1>OBSIDIAN AUTOCLAVE</h1>
+          <p class="subtitle">
+            Stabilize the volcanic pressure chamber. Strike the descending thermal cores
+            in sync with the autoclave pulse.
+          </p>
+
+          <div class="track-select">
+            <button class="track-btn selected" data-track="0">
+              <span class="track-name">01 // IGNITION</span>
+              <span class="track-meta">105 BPM · EASY</span>
+            </button>
+            <button class="track-btn" data-track="1">
+              <span class="track-name">02 // PRESSURIZE</span>
+              <span class="track-meta">128 BPM · NORMAL</span>
+            </button>
+            <button class="track-btn" data-track="2">
+              <span class="track-name">03 // OBSIDIAN CORE</span>
+              <span class="track-meta">150 BPM · HARD</span>
+            </button>
+          </div>
+
+          <div class="key-guide">
+            <span>CONTROLS:</span>
+            <kbd>D</kbd>
+            <kbd>F</kbd>
+            <kbd>J</kbd>
+            <kbd>K</kbd>
+            <span class="key-or">or Click / Tap Lanes</span>
+          </div>
+
+          <button id="btn-start" class="primary-btn">IGNITE CHAMBER</button>
+        </div>
+      </section>
+
+      <!-- PAUSE OVERLAY -->
+      <section id="overlay-pause" class="overlay">
+        <div class="panel compact">
+          <p class="eyebrow">CHAMBER SEALED</p>
+          <h2>PAUSED</h2>
+          <div class="btn-stack">
+            <button id="btn-resume" class="primary-btn">RESUME</button>
+            <button id="btn-restart" class="secondary-btn">RESTART</button>
+            <button id="btn-quit" class="secondary-btn">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RESULTS OVERLAY -->
+      <section id="overlay-results" class="overlay">
+        <div class="panel">
+          <p id="res-eyebrow" class="eyebrow">CYCLE COMPLETE</p>
+          <h2 id="res-title">CHAMBER STABILIZED</h2>
+
+          <div class="results-grid">
+            <div class="rank-badge" id="res-rank">S</div>
+            <div class="res-metrics">
+              <div><span>FINAL SCORE</span><strong id="res-score">0</strong></div>
+              <div><span>MAX COMBO</span><strong id="res-combo">0x</strong></div>
+              <div><span>ACCURACY</span><strong id="res-acc">100.0%</strong></div>
+            </div>
+          </div>
+
+          <div class="judgement-row">
+            <span class="j-perfect">PERFECT: <b id="res-perfect">0</b></span>
+            <span class="j-great">GREAT: <b id="res-great">0</b></span>
+            <span class="j-good">GOOD: <b id="res-good">0</b></span>
+            <span class="j-miss">MISS: <b id="res-miss">0</b></span>
+          </div>
+
+          <div class="btn-row">
+            <button id="btn-retry" class="primary-btn">PLAY AGAIN</button>
+            <button id="btn-menu" class="secondary-btn">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
