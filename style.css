@@ -565,3 +565,11 @@ kbd {
   box-shadow: 0 0 14px rgba(0, 229, 255, 0.35);
   transform: translateY(-1px);
 }
+
+.valve-btn.cue {
+  border-color: var(--ember);
+  color: #ffb37a;
+  background: rgba(255, 106, 0, 0.18);
+  box-shadow: 0 0 16px rgba(255, 106, 0, 0.55);
+  animation: pulseGlow 0.8s infinite ease-in-out;
+}

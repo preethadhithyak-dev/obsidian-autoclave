@@ -322,6 +322,8 @@
       this.laneFlash = [0, 0, 0, 0];
       this.valveActive = [0, 0, 0, 0];
       this.valveSeq = new Set();
+      this.cycleCue = null; // { valveIdx, timer, duration }
+      this.nextCycleIn = 4.5;
       this.polarity = ["EMBER", "VITRIC"]; // Left & Right polarity blocks
       this.particles = [];
       this.steamPuffs = [];
@@ -687,6 +689,22 @@
         this.spawnFloatingText(2, "+150", "#80ffea");
         this.updateHUD();
       }
+
+      // Cycle-driven rhythm check
+      if (this.cycleCue && this.cycleCue.valveIdx === idx) {
+        this.clearCycleCue();
+        this.score += 200;
+        this.pressure = Math.min(100, this.pressure + 8);
+        this.vitricCharge = Math.min(100, this.vitricCharge + 15);
+        this.audio.playHitSfx("PERFECT");
+        this.spawnFloatingText(idx, "VALVE SYNC +200", "#2ee59d");
+        this.updateHUD();
+      }
+    }
+
+    clearCycleCue() {
+      this.cycleCue = null;
+      document.querySelectorAll(".valve-btn").forEach((b) => b.classList.remove("cue"));
     }
 
     triggerVitricVent() {
@@ -840,7 +858,31 @@
       }
       this.prevPressure = this.pressure;
 
-      // Sterilize active Sealed Tray while pressure is within Safe Band (55% - 85%)
+      // Cycle-driven Steam Valve Rhythm Cue
+      if (!this.cycleCue) {
+        this.nextCycleIn -= dt;
+        if (this.nextCycleIn <= 0) {
+          const vIdx = Math.floor(Math.random() * 4);
+          this.cycleCue = { valveIdx: vIdx, timer: 1.8, duration: 1.8 };
+          this.nextCycleIn = 5.5;
+          const btn = document.querySelector(`.valve-btn[data-valve="${vIdx}"]`);
+          if (btn) btn.classList.add("cue");
+        }
+      } else {
+        this.cycleCue.timer -= dt;
+        if (this.cycleCue.timer <= 0) {
+          const missedIdx = this.cycleCue.valveIdx;
+          this.clearCycleCue();
+          this.pressure = Math.max(0, this.pressure - 8);
+          this.shake = 5;
+          this.spawnFloatingText(missedIdx, "CYCLE MISSED", "#ff3b5c");
+          this.updateHUD();
+          if (this.pressure <= 0) {
+            this.finishGame(true);
+            return;
+          }
+        }
+      }
       const inSafeBand = this.pressure >= 55 && this.pressure <= 85;
       if (inSafeBand && this.activeTrayIdx < this.trays.length) {
         const tray = this.trays[this.activeTrayIdx];
@@ -1004,6 +1046,7 @@
       this.drawPressureGauge(46, 120, 28, 380);
       this.drawSealedTrays();
       this.drawPolarityBlocks();
+      this.drawCycleCue();
 
       ctx.restore();
     }
@@ -1275,6 +1318,35 @@
         const status = tray.done ? "STERILIZED" : isActive ? (inSafeBand ? "STERILIZING" : "OUT OF BAND") : "QUEUED";
         ctx.fillText(status, rx + rw / 2, ty + 51);
       });
+      ctx.restore();
+    }
+
+    drawCycleCue() {
+      if (!this.cycleCue) return;
+      const { valveIdx, timer, duration } = this.cycleCue;
+      const pct = Math.max(0, timer / duration);
+      const cx = canvas.width / 2;
+      const cy = 62;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(15, 17, 28, 0.92)";
+      ctx.strokeStyle = "#ff6a00";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(cx - 120, cy - 22, 240, 44, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffb37a";
+      ctx.font = "bold 12px Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(`CYCLE CUE: PRESS [${valveIdx + 1}] V${valveIdx + 1}`, cx, cy - 2);
+
+      // Countdown bar
+      ctx.fillStyle = "#1d2030";
+      ctx.fillRect(cx - 100, cy + 8, 200, 6);
+      ctx.fillStyle = pct < 0.35 ? "#ff3b5c" : "#ff6a00";
+      ctx.fillRect(cx - 100, cy + 8, 200 * pct, 6);
       ctx.restore();
     }
 
