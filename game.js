@@ -341,6 +341,8 @@
       this.combo = 0;
       this.maxCombo = 0;
       this.pressure = 75; // 0..100 chamber integrity
+      this.prevPressure = 75;
+      this.pressureTrend = 0; // >0 increasing, <0 decreasing
       this.vitricCharge = 0; // 0..100 vitric overdrive charge
       this.overdriveTimer = 0; // seconds remaining of 2x vitric overdrive
       this.shockwave = 0; // 0..1 expanding vitric shockwave
@@ -829,6 +831,15 @@
         this.shockwave = Math.max(0, this.shockwave - dt * 2.2);
       }
 
+      // Track pressure trend (increasing vs decreasing)
+      const delta = this.pressure - this.prevPressure;
+      if (Math.abs(delta) > 0.01) {
+        this.pressureTrend = delta > 0 ? 1 : -1;
+      } else {
+        this.pressureTrend *= 0.92;
+      }
+      this.prevPressure = this.pressure;
+
       // Sterilize active Sealed Tray while pressure is within Safe Band (55% - 85%)
       const inSafeBand = this.pressure >= 55 && this.pressure <= 85;
       if (inSafeBand && this.activeTrayIdx < this.trays.length) {
@@ -1205,6 +1216,21 @@
       ctx.fillText("PRESSURE", x + w / 2, y - 12);
       ctx.fillStyle = "#eef1f8";
       ctx.fillText(`${Math.round(this.pressure)}%`, x + w / 2, y + h + 20);
+
+      // Increasing / Decreasing Pressure Indicator
+      if (this.pressureTrend > 0.15) {
+        ctx.fillStyle = "#2ee59d";
+        ctx.font = "bold 12px Consolas, monospace";
+        ctx.fillText("▲ +PSI", x + w / 2, y + h + 38);
+      } else if (this.pressureTrend < -0.15) {
+        ctx.fillStyle = "#ff3b5c";
+        ctx.font = "bold 12px Consolas, monospace";
+        ctx.fillText("▼ -PSI", x + w / 2, y + h + 38);
+      } else {
+        ctx.fillStyle = "#8b93ab";
+        ctx.font = "bold 11px Consolas, monospace";
+        ctx.fillText("● STEADY", x + w / 2, y + h + 38);
+      }
     }
 
     drawSealedTrays() {
