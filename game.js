@@ -45,8 +45,25 @@
       if (!this.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         this.ctx = new AudioCtx();
+
+        // Bass-boosted master chain: Low-shelf boost + Compressor -> Master Gain
+        this.bassBoost = this.ctx.createBiquadFilter();
+        this.bassBoost.type = "lowshelf";
+        this.bassBoost.frequency.value = 115;
+        this.bassBoost.gain.value = 10.5;
+
+        this.compressor = this.ctx.createDynamicsCompressor();
+        this.compressor.threshold.value = -14;
+        this.compressor.knee.value = 12;
+        this.compressor.ratio.value = 6;
+        this.compressor.attack.value = 0.003;
+        this.compressor.release.value = 0.15;
+
         this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.value = this.muted ? 0 : 0.6;
+        this.masterGain.gain.value = this.muted ? 0 : 0.65;
+
+        this.bassBoost.connect(this.compressor);
+        this.compressor.connect(this.masterGain);
         this.masterGain.connect(this.ctx.destination);
       }
       if (this.ctx.state === "suspended") {
@@ -70,16 +87,16 @@
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = "sine";
-      osc.frequency.setValueAtTime(145, time);
-      osc.frequency.exponentialRampToValueAtTime(42, time + 0.14);
+      osc.frequency.setValueAtTime(165, time);
+      osc.frequency.exponentialRampToValueAtTime(34, time + 0.18);
 
-      gain.gain.setValueAtTime(0.85, time);
-      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.18);
+      gain.gain.setValueAtTime(1.0, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.24);
 
       osc.connect(gain);
-      gain.connect(this.masterGain);
+      gain.connect(this.bassBoost);
       osc.start(time);
-      osc.stop(time + 0.19);
+      osc.stop(time + 0.25);
     }
 
     playSnare(time) {
@@ -163,17 +180,32 @@
       const gain = this.ctx.createGain();
       osc.type = quality === "MISS" ? "sawtooth" : "triangle";
       const freq =
-        quality === "PERFECT" ? 880 : quality === "GREAT" ? 660 : quality === "GOOD" ? 520 : 130;
+        quality === "PERFECT" ? 880 : quality === "GREAT" ? 660 : quality === "GOOD" ? 520 : 110;
       osc.frequency.setValueAtTime(freq, t);
-      osc.frequency.exponentialRampToValueAtTime(quality === "MISS" ? 70 : freq * 1.25, t + 0.07);
+      osc.frequency.exponentialRampToValueAtTime(quality === "MISS" ? 48 : freq * 1.25, t + 0.08);
 
-      gain.gain.setValueAtTime(0.16, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+      gain.gain.setValueAtTime(0.2, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
 
       osc.connect(gain);
-      gain.connect(this.masterGain);
+      gain.connect(this.bassBoost);
       osc.start(t);
-      osc.stop(t + 0.09);
+      osc.stop(t + 0.1);
+
+      // Sub-bass punch on hit
+      if (quality === "PERFECT" || quality === "GREAT") {
+        const sub = this.ctx.createOscillator();
+        const subGain = this.ctx.createGain();
+        sub.type = "sine";
+        sub.frequency.setValueAtTime(95, t);
+        sub.frequency.exponentialRampToValueAtTime(38, t + 0.09);
+        subGain.gain.setValueAtTime(0.35, t);
+        subGain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+        sub.connect(subGain);
+        subGain.connect(this.bassBoost);
+        sub.start(t);
+        sub.stop(t + 0.11);
+      }
     }
   }
 

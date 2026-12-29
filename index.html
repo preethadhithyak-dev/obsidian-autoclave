@@ -38,13 +38,15 @@
 
       <!-- MENU OVERLAY -->
       <section id="overlay-menu" class="overlay active">
-        <div class="panel">
-          <p class="eyebrow">THERMAL RHYTHM PROTOCOL</p>
-          <h1>OBSIDIAN AUTOCLAVE</h1>
-          <p class="subtitle">
-            Stabilize the volcanic pressure chamber. Strike the descending thermal cores
-            in sync with the autoclave pulse.
-          </p>
+        <div class="panel menu-panel">
+          <div class="title-header">
+            <span class="badge-pill">THERMAL RHYTHM PROTOCOL · v2.0</span>
+            <h1>OBSIDIAN AUTOCLAVE</h1>
+            <p class="subtitle">
+              Channel the volcanic core. Strike descending thermal nodes in sync with the
+              sub-bass pulse to keep the pressure vessel stabilized.
+            </p>
+          </div>
 
           <div class="track-select">
             <button class="track-btn selected" data-track="0">
@@ -61,16 +63,36 @@
             </button>
           </div>
 
-          <div class="key-guide">
-            <span>CONTROLS:</span>
-            <kbd>D</kbd>
-            <kbd>F</kbd>
-            <kbd>J</kbd>
-            <kbd>K</kbd>
-            <span class="key-or">or Click / Tap Lanes</span>
+          <div class="instructions-card">
+            <div class="inst-title">CHAMBER BRIEFING &amp; INSTRUCTIONS</div>
+            <div class="inst-grid">
+              <div class="inst-item">
+                <span class="inst-label">CONTROLS</span>
+                <div class="key-guide">
+                  <kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd>
+                  <span class="key-or">or Tap Lanes</span>
+                </div>
+              </div>
+              <div class="inst-item">
+                <span class="inst-label">TIMING WINDOWS</span>
+                <p class="inst-text">
+                  <span class="j-perfect">PERFECT</span> ±48ms ·
+                  <span class="j-great">GREAT</span> ±95ms ·
+                  <span class="j-good">GOOD</span> ±145ms
+                </p>
+              </div>
+              <div class="inst-item">
+                <span class="inst-label">PRESSURE GAUGE</span>
+                <p class="inst-text">
+                  Hits build pressure &amp; combo multipliers. Misses vent 12% pressure—reaching 0% causes Chamber Overload.
+                </p>
+              </div>
+            </div>
           </div>
 
-          <button id="btn-start" class="primary-btn">IGNITE CHAMBER</button>
+          <button id="btn-start" class="primary-btn play-btn">
+            <span class="play-icon">▶</span> PLAY // IGNITE CHAMBER
+          </button>
         </div>
       </section>
 
