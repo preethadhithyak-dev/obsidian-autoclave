@@ -446,6 +446,7 @@
       this.audio = new AudioEngine();
       this.state = "MENU"; // MENU, PLAYING, PAUSED, RESULTS
       this.selectedTrackIdx = 0;
+      this.unlockedLevel = Number(localStorage.getItem("obsidian_autoclave_unlocked") || 0);
 
       this.lanePressed = [false, false, false, false];
       this.laneFlash = [0, 0, 0, 0];
@@ -467,6 +468,7 @@
 
       this.resetStats();
       this.bindUI();
+      this.refreshTrackLocks();
       this.bindInput();
       requestAnimationFrame((t) => this.loop(t));
     }
@@ -498,9 +500,11 @@
     bindUI() {
       document.querySelectorAll(".track-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.track);
+          if (idx > this.unlockedLevel) return;
           document.querySelectorAll(".track-btn").forEach((b) => b.classList.remove("selected"));
           btn.classList.add("selected");
-          this.selectedTrackIdx = Number(btn.dataset.track);
+          this.selectedTrackIdx = idx;
         });
       });
 
@@ -509,6 +513,13 @@
       document.getElementById("btn-restart").addEventListener("click", () => this.startGame());
       document.getElementById("btn-quit").addEventListener("click", () => this.showMenu());
       document.getElementById("btn-retry").addEventListener("click", () => this.startGame());
+      document.getElementById("btn-next-level").addEventListener("click", () => {
+        if (this.selectedTrackIdx < TRACKS.length - 1) {
+          this.selectedTrackIdx++;
+          this.refreshTrackLocks();
+          this.startGame();
+        }
+      });
       document.getElementById("btn-menu").addEventListener("click", () => this.showMenu());
 
       document.getElementById("btn-pause").addEventListener("click", () => {
@@ -618,9 +629,20 @@
       if (id) document.getElementById(id).classList.add("active");
     }
 
+    refreshTrackLocks() {
+      document.querySelectorAll(".track-btn").forEach((btn) => {
+        const idx = Number(btn.dataset.track);
+        const locked = idx > this.unlockedLevel;
+        btn.classList.toggle("locked", locked);
+        btn.disabled = locked;
+        btn.classList.toggle("selected", idx === this.selectedTrackIdx);
+      });
+    }
+
     showMenu() {
       this.state = "MENU";
       document.getElementById("btn-pause").disabled = true;
+      this.refreshTrackLocks();
       this.setOverlay("overlay-menu");
     }
 
@@ -963,6 +985,16 @@
         this.audio.playGameOverSfx();
       } else {
         this.audio.playWinSfx();
+        if (this.selectedTrackIdx + 1 > this.unlockedLevel && this.selectedTrackIdx + 1 < TRACKS.length) {
+          this.unlockedLevel = this.selectedTrackIdx + 1;
+          localStorage.setItem("obsidian_autoclave_unlocked", String(this.unlockedLevel));
+          this.refreshTrackLocks();
+        }
+      }
+
+      const nextBtn = document.getElementById("btn-next-level");
+      if (nextBtn) {
+        nextBtn.style.display = !failed && this.selectedTrackIdx < TRACKS.length - 1 ? "block" : "none";
       }
 
       const acc = this.getAccuracy();

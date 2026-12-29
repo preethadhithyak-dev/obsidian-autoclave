@@ -384,6 +384,12 @@ h2 {
   box-shadow: 0 0 16px rgba(255, 106, 0, 0.2);
 }
 
+.track-btn.locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.6);
+}
+
 .track-name {
   font-weight: 700;
   font-size: 0.9rem;
