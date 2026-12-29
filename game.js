@@ -324,7 +324,10 @@
       this.valveSeq = new Set();
       this.cycleCue = null; // { valveIdx, timer, duration }
       this.nextCycleIn = 4.5;
-      this.polarity = ["EMBER", "VITRIC"]; // Left & Right polarity blocks
+      this.polarityBlocks = [
+        { x: 26, y: 518, w: 72, h: 52, sign: "+", label: "POS (+)", color: "#00e5ff", dragging: false, ox: 0, oy: 0 },
+        { x: canvas.width - 98, y: 518, w: 72, h: 52, sign: "-", label: "NEG (-)", color: "#ff6a00", dragging: false, ox: 0, oy: 0 },
+      ];
       this.particles = [];
       this.steamPuffs = [];
       this.ambientSteam = [];
@@ -441,14 +444,13 @@
         const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
         const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
 
-        // Check Polarity Blocks (Left & Right of hit zone)
-        if (y >= 518 && y <= 572) {
-          if (x >= 26 && x <= 96) {
-            this.togglePolarity(0);
-            return;
-          }
-          if (x >= canvas.width - 96 && x <= canvas.width - 26) {
-            this.togglePolarity(1);
+        // Check draggable Positive (+) / Negative (-) Polarity Blocks
+        for (const b of this.polarityBlocks) {
+          if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+            b.dragging = true;
+            b.ox = x - b.x;
+            b.oy = y - b.y;
+            this.audio.playHitSfx("GREAT");
             return;
           }
         }
@@ -460,6 +462,22 @@
           this.lanePressed[lane] = true;
           this.handleLaneHit(lane);
           setTimeout(() => (this.lanePressed[lane] = false), 90);
+        }
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        const active = this.polarityBlocks.find((b) => b.dragging);
+        if (!active) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+        const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+        active.x = Math.max(8, Math.min(canvas.width - active.w - 8, x - active.ox));
+        active.y = Math.max(8, Math.min(canvas.height - active.h - 8, y - active.oy));
+      });
+
+      window.addEventListener("pointerup", () => {
+        for (const b of this.polarityBlocks) {
+          b.dragging = false;
         }
       });
     }
@@ -1052,32 +1070,26 @@
     }
 
     drawPolarityBlocks() {
-      const blocks = [
-        { x: 26, y: 518, w: 70, h: 54, idx: 0 },
-        { x: canvas.width - 96, y: 518, w: 70, h: 54, idx: 1 },
-      ];
-      for (const b of blocks) {
-        const mode = this.polarity[b.idx];
-        const color = mode === "EMBER" ? "#ff6a00" : "#00e5ff";
+      for (const b of this.polarityBlocks) {
         ctx.save();
-        ctx.fillStyle = "#121521";
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 2;
-        ctx.shadowColor = color;
-        ctx.shadowBlur = 10;
+        ctx.fillStyle = b.dragging ? "#1c2236" : "#121521";
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = b.dragging ? 3 : 2;
+        ctx.shadowColor = b.color;
+        ctx.shadowBlur = b.dragging ? 18 : 10;
         ctx.beginPath();
         ctx.roundRect(b.x, b.y, b.w, b.h, 8);
         ctx.fill();
         ctx.stroke();
 
         ctx.shadowBlur = 0;
-        ctx.fillStyle = color;
-        ctx.font = "bold 11px Consolas, monospace";
+        ctx.fillStyle = b.color;
+        ctx.font = "bold 12px Consolas, monospace";
         ctx.textAlign = "center";
-        ctx.fillText(mode, b.x + b.w / 2, b.y + 24);
+        ctx.fillText(b.label, b.x + b.w / 2, b.y + 23);
         ctx.fillStyle = "#8b93ab";
         ctx.font = "10px Segoe UI, sans-serif";
-        ctx.fillText("CLICK", b.x + b.w / 2, b.y + 41);
+        ctx.fillText(b.dragging ? "MOVING" : "DRAG", b.x + b.w / 2, b.y + 40);
         ctx.restore();
       }
     }
