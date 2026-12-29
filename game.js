@@ -310,6 +310,9 @@
       this.combo = 0;
       this.maxCombo = 0;
       this.pressure = 75; // 0..100 chamber integrity
+      this.vitricCharge = 0; // 0..100 vitric overdrive charge
+      this.overdriveTimer = 0; // seconds remaining of 2x vitric overdrive
+      this.shockwave = 0; // 0..1 expanding vitric shockwave
       this.counts = { PERFECT: 0, GREAT: 0, GOOD: 0, MISS: 0 };
       this.chart = null;
       this.startAudioTime = 0;
@@ -339,6 +342,10 @@
         }
       });
 
+      document.getElementById("btn-vent").addEventListener("click", () => {
+        if (this.state === "PLAYING") this.triggerVitricVent();
+      });
+
       const muteBtn = document.getElementById("btn-mute");
       muteBtn.addEventListener("click", () => {
         this.audio.setMuted(!this.audio.muted);
@@ -353,6 +360,11 @@
           if (this.state === "PLAYING" || this.state === "PAUSED") {
             this.togglePause();
           }
+          return;
+        }
+        if (e.code === "Space" && this.state === "PLAYING") {
+          e.preventDefault();
+          this.triggerVitricVent();
           return;
         }
         const lane = LANE_KEYS.indexOf(e.code);
@@ -461,10 +473,12 @@
 
       this.combo++;
       if (this.combo > this.maxCombo) this.maxCombo = this.combo;
-      const mult = 1 + Math.floor(this.combo / 10) * 0.25;
+      const mult = (1 + Math.floor(this.combo / 10) * 0.25) * (this.overdriveTimer > 0 ? 2 : 1);
       this.score += Math.round(pts * mult);
       this.counts[quality]++;
       this.pressure = Math.min(100, this.pressure + pressureGain);
+      const chargeGain = quality === "PERFECT" ? 10 : quality === "GREAT" ? 6 : 3;
+      this.vitricCharge = Math.min(100, this.vitricCharge + chargeGain);
       this.laneFlash[lane] = 1;
 
       this.audio.playHitSfx(quality);
@@ -548,10 +562,36 @@
       return (weighted / total) * 100;
     }
 
+    triggerVitricVent() {
+      if (this.vitricCharge < 50 || this.overdriveTimer > 0) return;
+      this.vitricCharge = 0;
+      this.overdriveTimer = 6.0;
+      this.shockwave = 1.0;
+      this.pressure = Math.min(100, this.pressure + 20);
+      this.shake = 9;
+      this.audio.playHitSfx("PERFECT");
+
+      for (let i = 0; i < 4; i++) {
+        this.spawnHitEffects(i, "PERFECT");
+      }
+      this.spawnFloatingText(1, "VITRIC", "#00e5ff");
+      this.spawnFloatingText(2, "OVERDRIVE 2X", "#80ffea");
+      this.updateHUD();
+    }
+
     updateHUD() {
       document.getElementById("hud-score").textContent = String(this.score).padStart(6, "0");
       document.getElementById("hud-combo").textContent = `${this.combo}x`;
       document.getElementById("hud-acc").textContent = `${this.getAccuracy().toFixed(1)}%`;
+
+      const fill = document.getElementById("hud-vitric-fill");
+      const ventBtn = document.getElementById("btn-vent");
+      if (fill && ventBtn) {
+        fill.style.width = `${this.vitricCharge}%`;
+        const ready = this.vitricCharge >= 50 && this.overdriveTimer <= 0 && this.state === "PLAYING";
+        ventBtn.disabled = !ready;
+        ventBtn.classList.toggle("ready", ready);
+      }
     }
 
     finishGame(failed = false) {
@@ -652,11 +692,17 @@
         }
       }
 
-      // Decay flashes & shake
+      // Decay flashes, overdrive & shake
       for (let i = 0; i < 4; i++) {
         this.laneFlash[i] = Math.max(0, this.laneFlash[i] - dt * 4);
       }
       this.shake = Math.max(0, this.shake - dt * 28);
+      if (this.overdriveTimer > 0) {
+        this.overdriveTimer = Math.max(0, this.overdriveTimer - dt);
+      }
+      if (this.shockwave > 0) {
+        this.shockwave = Math.max(0, this.shockwave - dt * 2.2);
+      }
 
       // Update particles
       for (let i = this.particles.length - 1; i >= 0; i--) {
@@ -730,13 +776,8 @@
         ctx.stroke();
       }
 
-      // Hit line
-      ctx.strokeStyle = "#ff6a00";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(startX, hitY);
-      ctx.lineTo(startX + totalWidth, hitY);
-      ctx.stroke();
+      // Hit line & Vitric-Edge Autoclave Assembly
+      this.drawVitricAssembly(startX, totalWidth, hitY);
 
       // Receptor pads & key labels
       for (let i = 0; i < 4; i++) {
@@ -810,6 +851,60 @@
       // Left-side Pressure / Integrity Gauge
       this.drawPressureGauge(46, 120, 28, 380);
 
+      ctx.restore();
+    }
+
+    drawVitricAssembly(startX, totalWidth, hitY) {
+      const activeGlow = this.overdriveTimer > 0 ? "#00e5ff" : "#ff6a00";
+
+      // Crystalline vitric-edge side rails
+      ctx.save();
+      ctx.strokeStyle = this.overdriveTimer > 0 ? "rgba(0, 229, 255, 0.75)" : "rgba(255, 106, 0, 0.45)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(startX - 10, 0);
+      ctx.lineTo(startX - 10, canvas.height);
+      ctx.moveTo(startX + totalWidth + 10, 0);
+      ctx.lineTo(startX + totalWidth + 10, canvas.height);
+      ctx.stroke();
+
+      // Mechanical autoclave clamps at the hit zone
+      const clampOffset = this.lanePressed.some(Boolean) ? 4 : 0;
+      ctx.fillStyle = "#1a1f30";
+      ctx.strokeStyle = activeGlow;
+      ctx.lineWidth = 2;
+
+      // Left clamp
+      ctx.beginPath();
+      ctx.roundRect(startX - 28 + clampOffset, hitY - 22, 18, 44, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Right clamp
+      ctx.beginPath();
+      ctx.roundRect(startX + totalWidth + 10 - clampOffset, hitY - 22, 18, 44, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Vitric-edge energy conduit across hit line
+      ctx.shadowColor = activeGlow;
+      ctx.shadowBlur = this.overdriveTimer > 0 ? 18 : 8;
+      ctx.strokeStyle = activeGlow;
+      ctx.lineWidth = this.overdriveTimer > 0 ? 4 : 3;
+      ctx.beginPath();
+      ctx.moveTo(startX, hitY);
+      ctx.lineTo(startX + totalWidth, hitY);
+      ctx.stroke();
+
+      // Expanding Vitric Shockwave
+      if (this.shockwave > 0) {
+        const radius = (1 - this.shockwave) * 320;
+        ctx.strokeStyle = `rgba(0, 229, 255, ${this.shockwave * 0.85})`;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(startX + totalWidth / 2, hitY, radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 

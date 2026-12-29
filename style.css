@@ -96,6 +96,55 @@ body {
 .hud-controls {
   display: flex;
   gap: 8px;
+  align-items: center;
+}
+
+.vitric-box {
+  min-width: 96px;
+}
+
+.vitric-bar-wrap {
+  width: 96px;
+  height: 10px;
+  background: #0d0f17;
+  border: 1px solid #2b324a;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.vitric-bar-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #00e5ff, #80ffea);
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.6);
+  transition: width 0.12s ease-out;
+}
+
+.vent-btn {
+  background: #171c2b;
+  border: 1px solid #2e3854;
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 0 10px;
+  height: 34px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.vent-btn.ready {
+  border-color: var(--cyan);
+  color: #071018;
+  background: linear-gradient(135deg, #00e5ff, #72f7ff);
+  box-shadow: 0 0 16px rgba(0, 229, 255, 0.55);
+}
+
+.vent-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .icon-btn {
