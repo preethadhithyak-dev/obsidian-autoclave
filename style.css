@@ -507,3 +507,61 @@ kbd {
 .j-great { color: var(--success); }
 .j-good { color: #ffd166; }
 .j-miss { color: var(--danger); }
+
+/* STEAM VALVE COORDINATION BAR */
+.valve-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--obsidian);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.valve-title {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--ember);
+  white-space: nowrap;
+}
+
+.valve-group {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  flex: 1;
+}
+
+.valve-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: #141724;
+  border: 1px solid #2b3248;
+  border-radius: 7px;
+  padding: 7px 8px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.valve-btn:hover {
+  border-color: var(--cyan);
+  color: var(--text);
+}
+
+.valve-btn.active {
+  background: rgba(0, 229, 255, 0.16);
+  border-color: var(--cyan);
+  color: var(--cyan);
+  box-shadow: 0 0 14px rgba(0, 229, 255, 0.35);
+  transform: translateY(-1px);
+}

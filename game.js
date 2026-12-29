@@ -207,6 +207,33 @@
         sub.stop(t + 0.11);
       }
     }
+
+    playSteamSfx() {
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      const bufferSize = this.ctx.sampleRate * 0.22;
+      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.45));
+      }
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(2200, t);
+      filter.Q.value = 1.2;
+
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.28, t);
+      gain.gain.exponentialRampToValueAtTime(0.005, t + 0.22);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+      noise.start(t);
+    }
   }
 
   // =========================================================================
@@ -275,6 +302,7 @@
   const ctx = canvas.getContext("2d");
 
   const LANE_KEYS = ["KeyD", "KeyF", "KeyJ", "KeyK"];
+  const VALVE_KEYS = ["Digit1", "Digit2", "Digit3", "Digit4"];
   const LANE_LABELS = ["D", "F", "J", "K"];
   const LANE_COLORS = ["#ff6a00", "#00e5ff", "#00e5ff", "#ff6a00"];
 
@@ -292,6 +320,8 @@
 
       this.lanePressed = [false, false, false, false];
       this.laneFlash = [0, 0, 0, 0];
+      this.valveActive = [0, 0, 0, 0];
+      this.valveSeq = new Set();
       this.particles = [];
       this.steamPuffs = [];
       this.ambientSteam = [];
@@ -346,6 +376,14 @@
         if (this.state === "PLAYING") this.triggerVitricVent();
       });
 
+      document.querySelectorAll(".valve-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (this.state === "PLAYING") {
+            this.activateSteamValve(Number(btn.dataset.valve));
+          }
+        });
+      });
+
       const muteBtn = document.getElementById("btn-mute");
       muteBtn.addEventListener("click", () => {
         this.audio.setMuted(!this.audio.muted);
@@ -365,6 +403,11 @@
         if (e.code === "Space" && this.state === "PLAYING") {
           e.preventDefault();
           this.triggerVitricVent();
+          return;
+        }
+        const valveIdx = VALVE_KEYS.indexOf(e.code);
+        if (valveIdx !== -1 && this.state === "PLAYING") {
+          this.activateSteamValve(valveIdx);
           return;
         }
         const lane = LANE_KEYS.indexOf(e.code);
@@ -560,6 +603,43 @@
       const weighted =
         this.counts.PERFECT * 1 + this.counts.GREAT * 0.75 + this.counts.GOOD * 0.5;
       return (weighted / total) * 100;
+    }
+
+    activateSteamValve(idx) {
+      this.valveActive[idx] = 0.65;
+      this.valveSeq.add(idx);
+      this.audio.playSteamSfx();
+
+      const btn = document.querySelector(`.valve-btn[data-valve="${idx}"]`);
+      if (btn) {
+        btn.classList.add("active");
+        setTimeout(() => btn.classList.remove("active"), 220);
+      }
+
+      // Emit directed steam plume from the corresponding lane vent
+      const laneWidth = 110;
+      const startX = (canvas.width - laneWidth * 4) / 2;
+      const x = startX + idx * laneWidth + laneWidth / 2;
+      for (let i = 0; i < 8; i++) {
+        this.steamPuffs.push({
+          x: x + (Math.random() - 0.5) * 24,
+          y: 540,
+          vy: -90 - Math.random() * 80,
+          r: 10 + Math.random() * 14,
+          life: 0.65,
+          maxLife: 0.65,
+        });
+      }
+
+      // Coordinated 4-valve purge bonus
+      if (this.valveSeq.size === 4) {
+        this.valveSeq.clear();
+        this.score += 150;
+        this.pressure = Math.min(100, this.pressure + 5);
+        this.spawnFloatingText(1, "STEAM PURGE", "#00e5ff");
+        this.spawnFloatingText(2, "+150", "#80ffea");
+        this.updateHUD();
+      }
     }
 
     triggerVitricVent() {
