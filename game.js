@@ -328,6 +328,7 @@
         { x: 26, y: 518, w: 72, h: 52, sign: "+", label: "POS (+)", color: "#00e5ff", dragging: false, ox: 0, oy: 0 },
         { x: canvas.width - 98, y: 518, w: 72, h: 52, sign: "-", label: "NEG (-)", color: "#ff6a00", dragging: false, ox: 0, oy: 0 },
       ];
+      this.bridgeActive = false;
       this.particles = [];
       this.steamPuffs = [];
       this.ambientSteam = [];
@@ -901,10 +902,32 @@
           }
         }
       }
+      // Opposite Polarity Bridge check (POS + NEG within 220px)
+      const [posB, negB] = this.polarityBlocks;
+      const dx = (posB.x + posB.w / 2) - (negB.x + negB.w / 2);
+      const dy = (posB.y + posB.h / 2) - (negB.y + negB.h / 2);
+      const dist = Math.hypot(dx, dy);
+      const isConnected = dist <= 220 && posB.sign !== negB.sign;
+
+      if (isConnected && !this.bridgeActive) {
+        this.bridgeActive = true;
+        this.score += 100;
+        this.audio.playHitSfx("PERFECT");
+        this.spawnFloatingText(1, "BRIDGE FORMED +100", "#80ffea");
+        this.updateHUD();
+      } else if (!isConnected) {
+        this.bridgeActive = false;
+      }
+
+      if (this.bridgeActive) {
+        this.pressure = Math.min(100, this.pressure + 1.5 * dt);
+      }
+
       const inSafeBand = this.pressure >= 55 && this.pressure <= 85;
       if (inSafeBand && this.activeTrayIdx < this.trays.length) {
         const tray = this.trays[this.activeTrayIdx];
-        tray.progress = Math.min(100, tray.progress + 14 * dt);
+        const rate = this.bridgeActive ? 21 : 14;
+        tray.progress = Math.min(100, tray.progress + rate * dt);
         if (tray.progress >= 100 && !tray.done) {
           tray.done = true;
           this.score += 250;
@@ -1070,6 +1093,36 @@
     }
 
     drawPolarityBlocks() {
+      // Draw Stable Bridge if opposite polarity blocks are connected
+      if (this.bridgeActive) {
+        const [posB, negB] = this.polarityBlocks;
+        const x1 = posB.x + posB.w / 2;
+        const y1 = posB.y + posB.h / 2;
+        const x2 = negB.x + negB.w / 2;
+        const y2 = negB.y + negB.h / 2;
+
+        ctx.save();
+        const grad = ctx.createLinearGradient(x1, y1, x2, y2);
+        grad.addColorStop(0, "#00e5ff");
+        grad.addColorStop(0.5, "#ffffff");
+        grad.addColorStop(1, "#ff6a00");
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 4;
+        ctx.shadowColor = "#80ffea";
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#80ffea";
+        ctx.font = "bold 10px Consolas, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("STABLE BRIDGE", (x1 + x2) / 2, (y1 + y2) / 2 - 8);
+        ctx.restore();
+      }
+
       for (const b of this.polarityBlocks) {
         ctx.save();
         ctx.fillStyle = b.dragging ? "#1c2236" : "#121521";
