@@ -308,11 +308,13 @@
       }
 
       if (spawn) {
+        const isCleavage = track.density >= 0.6 && s % 16 === 14;
         notes.push({
           time,
           lane,
           hit: false,
           missed: false,
+          isCleavage,
           freq: track.rootFreq * scale[(s + lane) % scale.length],
         });
       }
@@ -588,6 +590,17 @@
       }
 
       bestNote.hit = true;
+      if (bestNote.isCleavage) {
+        this.combo = 0;
+        this.pressure = Math.max(0, this.pressure - 18);
+        this.shake = 12;
+        this.audio.playHitSfx("MISS");
+        this.spawnFloatingText(lane, "CLEAVAGE SHATTER!", "#ff2a6d");
+        this.updateHUD();
+        if (this.pressure <= 0) this.finishGame(true);
+        return;
+      }
+
       let quality = "GOOD";
       let pts = 100;
       let pressureGain = 1.5;
@@ -899,12 +912,14 @@
       const t = this.songTime();
       this.scheduleAudio(t);
 
-      // Check missed notes
+      // Check missed notes (ignore cleavage planes—they are hazards to avoid)
       for (const n of this.chart.notes) {
         if (!n.hit && !n.missed && t - n.time > HIT_WINDOWS.GOOD) {
           n.missed = true;
-          this.registerMiss(n.lane);
-          if (this.state !== "PLAYING") return;
+          if (!n.isCleavage) {
+            this.registerMiss(n.lane);
+            if (this.state !== "PLAYING") return;
+          }
         }
       }
 
@@ -1112,6 +1127,28 @@
           if (y < -30 || y > canvas.height + 30) continue;
 
           const cx = startX + n.lane * laneWidth + laneWidth / 2;
+          if (n.isCleavage) {
+            // Shattering Cleavage Plane hazard
+            ctx.save();
+            ctx.shadowColor = "#ff2a6d";
+            ctx.shadowBlur = 14;
+            ctx.strokeStyle = "#ff2a6d";
+            ctx.fillStyle = "rgba(255, 42, 109, 0.25)";
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(cx - 42, y + 6);
+            ctx.lineTo(cx - 14, y - 10);
+            ctx.lineTo(cx + 8, y + 8);
+            ctx.lineTo(cx + 42, y - 8);
+            ctx.lineTo(cx + 36, y + 10);
+            ctx.lineTo(cx - 38, y + 12);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+            continue;
+          }
+
           const color = LANE_COLORS[n.lane];
 
           ctx.save();
