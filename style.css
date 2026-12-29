@@ -233,6 +233,16 @@ body {
   margin-bottom: 10px;
 }
 
+.panel.win-panel {
+  border-color: rgba(46, 229, 157, 0.55);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85), 0 0 45px rgba(46, 229, 157, 0.22);
+}
+
+.panel.gameover-panel {
+  border-color: rgba(255, 59, 92, 0.6);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85), 0 0 45px rgba(255, 59, 92, 0.25);
+}
+
 .panel.compact {
   max-width: 340px;
 }

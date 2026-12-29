@@ -246,6 +246,43 @@
       gain.connect(this.masterGain);
       noise.start(t);
     }
+
+    playWinSfx() {
+      if (!this.ctx) return;
+      const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6
+      notes.forEach((freq, i) => {
+        const t = this.ctx.currentTime + i * 0.09;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.24, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+        osc.connect(gain);
+        gain.connect(this.bassBoost);
+        osc.start(t);
+        osc.stop(t + 0.36);
+      });
+    }
+
+    playGameOverSfx() {
+      if (!this.ctx) return;
+      const notes = [220, 185, 146.83, 98]; // Descending power-down
+      notes.forEach((freq, i) => {
+        const t = this.ctx.currentTime + i * 0.12;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(freq, t);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.75, t + 0.22);
+        gain.gain.setValueAtTime(0.22, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        osc.connect(gain);
+        gain.connect(this.bassBoost);
+        osc.start(t);
+        osc.stop(t + 0.26);
+      });
+    }
   }
 
   // =========================================================================
@@ -857,6 +894,18 @@
     finishGame(failed = false) {
       this.state = "RESULTS";
       document.getElementById("btn-pause").disabled = true;
+      this.clearCycleCue();
+
+      const resPanel = document.querySelector("#overlay-results .panel");
+      if (resPanel) {
+        resPanel.classList.toggle("win-panel", !failed);
+        resPanel.classList.toggle("gameover-panel", failed);
+      }
+      if (failed) {
+        this.audio.playGameOverSfx();
+      } else {
+        this.audio.playWinSfx();
+      }
 
       const acc = this.getAccuracy();
       let rank = "D";
