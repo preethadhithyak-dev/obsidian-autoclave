@@ -266,9 +266,29 @@
       if (isDownbeat) {
         spawn = true;
         lane = s % 16 < 8 ? 0 : 3;
+        // Split-lane chord on strong downbeats for Level 2+
+        if (track.density >= 0.6 && s % 16 === 0) {
+          notes.push({
+            time,
+            lane: 3,
+            hit: false,
+            missed: false,
+            freq: track.rootFreq * scale[(s + 3) % scale.length],
+          });
+        }
       } else if (track.density > 0.35 && isBackbeat && track.density >= 0.45) {
         spawn = true;
         lane = (s % 4 === 2) ? 1 : 2;
+        // Split inner-lane chord for Level 2+
+        if (track.density >= 0.6 && s % 16 === 10) {
+          notes.push({
+            time,
+            lane: 2,
+            hit: false,
+            missed: false,
+            freq: track.rootFreq * scale[(s + 2) % scale.length],
+          });
+        }
       } else if (track.density >= 0.65 && (beatInBar === 3 || beatInBar === 7)) {
         if ((s * 7) % 10 < track.density * 10) {
           spawn = true;
@@ -505,6 +525,12 @@
       this.audio.init();
       this.resetStats();
       this.track = TRACKS[this.selectedTrackIdx];
+      const trayCount = this.selectedTrackIdx === 0 ? 3 : this.selectedTrackIdx === 1 ? 4 : 5;
+      this.trays = Array.from({ length: trayCount }, (_, i) => ({
+        id: `TRAY-0${i + 1}`,
+        progress: 0,
+        done: false,
+      }));
       this.chart = generateChart(this.track);
       this.startAudioTime = this.audio.now();
       this.state = "PLAYING";
@@ -1367,7 +1393,7 @@
       ctx.fillText("SEALED TRAYS", rx + rw / 2, ry - 12);
 
       this.trays.forEach((tray, i) => {
-        const ty = ry + i * 74;
+        const ty = ry + i * 62;
         const isActive = i === this.activeTrayIdx;
         ctx.fillStyle = "#12141f";
         ctx.strokeStyle = tray.done
@@ -1377,24 +1403,24 @@
           : "#2b3044";
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.roundRect(rx, ty, rw, 60, 7);
+        ctx.roundRect(rx, ty, rw, 52, 7);
         ctx.fill();
         ctx.stroke();
 
         ctx.fillStyle = tray.done ? "#2ee59d" : "#eef1f8";
         ctx.font = "bold 11px Consolas, monospace";
-        ctx.fillText(tray.id, rx + rw / 2, ty + 20);
+        ctx.fillText(tray.id, rx + rw / 2, ty + 18);
 
         // Progress bar
         ctx.fillStyle = "#0a0c14";
-        ctx.fillRect(rx + 10, ty + 30, rw - 20, 8);
+        ctx.fillRect(rx + 10, ty + 25, rw - 20, 7);
         ctx.fillStyle = tray.done ? "#2ee59d" : inSafeBand ? "#00e5ff" : "#ff6a00";
-        ctx.fillRect(rx + 10, ty + 30, ((rw - 20) * tray.progress) / 100, 8);
+        ctx.fillRect(rx + 10, ty + 25, ((rw - 20) * tray.progress) / 100, 7);
 
         ctx.fillStyle = tray.done ? "#2ee59d" : isActive ? (inSafeBand ? "#00e5ff" : "#ff6a00") : "#8b93ab";
         ctx.font = "9px Consolas, monospace";
         const status = tray.done ? "STERILIZED" : isActive ? (inSafeBand ? "STERILIZING" : "OUT OF BAND") : "QUEUED";
-        ctx.fillText(status, rx + rw / 2, ty + 51);
+        ctx.fillText(status, rx + rw / 2, ty + 45);
       });
       ctx.restore();
     }
