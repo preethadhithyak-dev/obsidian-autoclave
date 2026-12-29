@@ -7,11 +7,13 @@
   const TRACKS = [
     {
       name: "IGNITION",
-      bpm: 105,
-      bars: 16,
-      density: 0.45,
-      scrollSpeed: 330,
+      bpm: 92,
+      bars: 12,
+      density: 0.3,
+      scrollSpeed: 280,
       rootFreq: 110, // A2
+      valveCueDuration: 3.2,
+      valveCueInterval: 7.5,
     },
     {
       name: "PRESSURIZE",
@@ -20,6 +22,8 @@
       density: 0.65,
       scrollSpeed: 400,
       rootFreq: 130.81, // C3
+      valveCueDuration: 2.0,
+      valveCueInterval: 5.5,
     },
     {
       name: "OBSIDIAN CORE",
@@ -28,6 +32,8 @@
       density: 0.85,
       scrollSpeed: 470,
       rootFreq: 146.83, // D3
+      valveCueDuration: 1.5,
+      valveCueInterval: 4.5,
     },
   ];
 
@@ -260,7 +266,7 @@
       if (isDownbeat) {
         spawn = true;
         lane = s % 16 < 8 ? 0 : 3;
-      } else if (isBackbeat && track.density >= 0.45) {
+      } else if (track.density > 0.35 && isBackbeat && track.density >= 0.45) {
         spawn = true;
         lane = (s % 4 === 2) ? 1 : 2;
       } else if (track.density >= 0.65 && (beatInBar === 3 || beatInBar === 7)) {
@@ -882,8 +888,10 @@
         this.nextCycleIn -= dt;
         if (this.nextCycleIn <= 0) {
           const vIdx = Math.floor(Math.random() * 4);
-          this.cycleCue = { valveIdx: vIdx, timer: 1.8, duration: 1.8 };
-          this.nextCycleIn = 5.5;
+          const dur = this.track ? this.track.valveCueDuration : 2.0;
+          const interval = this.track ? this.track.valveCueInterval : 5.5;
+          this.cycleCue = { valveIdx: vIdx, timer: dur, duration: dur };
+          this.nextCycleIn = interval;
           const btn = document.querySelector(`.valve-btn[data-valve="${vIdx}"]`);
           if (btn) btn.classList.add("cue");
         }
