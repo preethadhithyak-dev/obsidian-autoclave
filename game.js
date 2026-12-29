@@ -283,6 +283,64 @@
         osc.stop(t + 0.26);
       });
     }
+
+    playBridgeSfx() {
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      [440, 660].forEach((freq) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, t);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.5, t + 0.18);
+        gain.gain.setValueAtTime(0.18, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(t);
+        osc.stop(t + 0.21);
+      });
+    }
+
+    playShatterSfx() {
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      const bufferSize = this.ctx.sampleRate * 0.18;
+      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.22));
+      }
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(3400, t);
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.38, t);
+      gain.gain.exponentialRampToValueAtTime(0.005, t + 0.18);
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+      noise.start(t);
+    }
+
+    playTraySterilizedSfx() {
+      if (!this.ctx) return;
+      [587.33, 880].forEach((freq, i) => {
+        const t = this.ctx.currentTime + i * 0.08;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.2, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(t);
+        osc.stop(t + 0.23);
+      });
+    }
   }
 
   // =========================================================================
@@ -631,7 +689,7 @@
         this.combo = 0;
         this.pressure = Math.max(0, this.pressure - 18);
         this.shake = 12;
-        this.audio.playHitSfx("MISS");
+        this.audio.playShatterSfx();
         this.spawnFloatingText(lane, "CLEAVAGE SHATTER!", "#ff2a6d");
         this.updateHUD();
         if (this.pressure <= 0) this.finishGame(true);
@@ -1070,7 +1128,7 @@
         this.bridgeActive = true;
         this.bridgesFormed++;
         this.score += 100;
-        this.audio.playHitSfx("PERFECT");
+        this.audio.playBridgeSfx();
         this.spawnFloatingText(1, "BRIDGE FORMED +100", "#80ffea");
         this.updateHUD();
       } else if (!isConnected) {
@@ -1098,7 +1156,7 @@
         if (tray.progress >= 100 && !tray.done) {
           tray.done = true;
           this.score += 250;
-          this.audio.playHitSfx("PERFECT");
+          this.audio.playTraySterilizedSfx();
           this.spawnFloatingText(1, `${tray.id}`, "#2ee59d");
           this.spawnFloatingText(2, "STERILIZED +250", "#00e5ff");
           this.activeTrayIdx++;
@@ -1482,6 +1540,17 @@
         ctx.fillStyle = `rgba(205, 220, 240, ${a})`;
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Glowing volcanic embers rising from the lava pool
+      for (let i = 0; i < 10; i++) {
+        const ex = ((i * 83 + this.envTime * 18) % w);
+        const ey = h - ((this.envTime * (28 + (i % 4) * 10) + i * 67) % 260);
+        const alpha = Math.max(0, 1 - (h - ey) / 260) * 0.65;
+        ctx.fillStyle = `rgba(255, 130, 30, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(ex, ey, 1.8 + (i % 2), 0, Math.PI * 2);
         ctx.fill();
       }
     }
