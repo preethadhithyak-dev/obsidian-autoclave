@@ -345,6 +345,12 @@
       this.overdriveTimer = 0; // seconds remaining of 2x vitric overdrive
       this.shockwave = 0; // 0..1 expanding vitric shockwave
       this.counts = { PERFECT: 0, GREAT: 0, GOOD: 0, MISS: 0 };
+      this.trays = [
+        { id: "TRAY-01", progress: 0, done: false },
+        { id: "TRAY-02", progress: 0, done: false },
+        { id: "TRAY-03", progress: 0, done: false },
+      ];
+      this.activeTrayIdx = 0;
       this.chart = null;
       this.startAudioTime = 0;
       this.pauseAudioTime = 0;
@@ -823,6 +829,22 @@
         this.shockwave = Math.max(0, this.shockwave - dt * 2.2);
       }
 
+      // Sterilize active Sealed Tray while pressure is within Safe Band (55% - 85%)
+      const inSafeBand = this.pressure >= 55 && this.pressure <= 85;
+      if (inSafeBand && this.activeTrayIdx < this.trays.length) {
+        const tray = this.trays[this.activeTrayIdx];
+        tray.progress = Math.min(100, tray.progress + 14 * dt);
+        if (tray.progress >= 100 && !tray.done) {
+          tray.done = true;
+          this.score += 250;
+          this.audio.playHitSfx("PERFECT");
+          this.spawnFloatingText(1, `${tray.id}`, "#2ee59d");
+          this.spawnFloatingText(2, "STERILIZED +250", "#00e5ff");
+          this.activeTrayIdx++;
+          this.updateHUD();
+        }
+      }
+
       // Update particles
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const p = this.particles[i];
@@ -967,8 +989,9 @@
       }
       ctx.globalAlpha = 1;
 
-      // Left-side Pressure / Integrity Gauge & Polarity Blocks
+      // Left-side Pressure / Integrity Gauge, Right-side Sealed Trays & Polarity Blocks
       this.drawPressureGauge(46, 120, 28, 380);
+      this.drawSealedTrays();
       this.drawPolarityBlocks();
 
       ctx.restore();
@@ -1169,12 +1192,64 @@
       ctx.roundRect(x + 4, y + h - 4 - fillH, w - 8, fillH, 5);
       ctx.fill();
 
+      // Safe Pressure Band markers (55% - 85%)
+      const bandTop = y + h - (0.85 * (h - 8)) - 4;
+      const bandBot = y + h - (0.55 * (h - 8)) - 4;
+      ctx.strokeStyle = "#2ee59d";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x - 3, bandTop, w + 6, bandBot - bandTop);
+
       ctx.fillStyle = "#8b93ab";
       ctx.font = "bold 11px Consolas, monospace";
       ctx.textAlign = "center";
       ctx.fillText("PRESSURE", x + w / 2, y - 12);
       ctx.fillStyle = "#eef1f8";
       ctx.fillText(`${Math.round(this.pressure)}%`, x + w / 2, y + h + 20);
+    }
+
+    drawSealedTrays() {
+      const rx = canvas.width - 118;
+      const ry = 120;
+      const rw = 96;
+      const inSafeBand = this.pressure >= 55 && this.pressure <= 85;
+
+      ctx.save();
+      ctx.fillStyle = "#8b93ab";
+      ctx.font = "bold 11px Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("SEALED TRAYS", rx + rw / 2, ry - 12);
+
+      this.trays.forEach((tray, i) => {
+        const ty = ry + i * 74;
+        const isActive = i === this.activeTrayIdx;
+        ctx.fillStyle = "#12141f";
+        ctx.strokeStyle = tray.done
+          ? "#2ee59d"
+          : isActive && inSafeBand
+          ? "#00e5ff"
+          : "#2b3044";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(rx, ty, rw, 60, 7);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = tray.done ? "#2ee59d" : "#eef1f8";
+        ctx.font = "bold 11px Consolas, monospace";
+        ctx.fillText(tray.id, rx + rw / 2, ty + 20);
+
+        // Progress bar
+        ctx.fillStyle = "#0a0c14";
+        ctx.fillRect(rx + 10, ty + 30, rw - 20, 8);
+        ctx.fillStyle = tray.done ? "#2ee59d" : inSafeBand ? "#00e5ff" : "#ff6a00";
+        ctx.fillRect(rx + 10, ty + 30, ((rw - 20) * tray.progress) / 100, 8);
+
+        ctx.fillStyle = tray.done ? "#2ee59d" : isActive ? (inSafeBand ? "#00e5ff" : "#ff6a00") : "#8b93ab";
+        ctx.font = "9px Consolas, monospace";
+        const status = tray.done ? "STERILIZED" : isActive ? (inSafeBand ? "STERILIZING" : "OUT OF BAND") : "QUEUED";
+        ctx.fillText(status, rx + rw / 2, ty + 51);
+      });
+      ctx.restore();
     }
 
     loop(timestamp) {
