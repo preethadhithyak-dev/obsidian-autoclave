@@ -14,6 +14,8 @@
       rootFreq: 110, // A2
       valveCueDuration: 3.2,
       valveCueInterval: 7.5,
+      windowScale: 1.0,
+      pressureDrift: 0,
     },
     {
       name: "PRESSURIZE",
@@ -22,8 +24,10 @@
       density: 0.65,
       scrollSpeed: 400,
       rootFreq: 130.81, // C3
-      valveCueDuration: 2.0,
-      valveCueInterval: 5.5,
+      valveCueDuration: 1.45,
+      valveCueInterval: 4.2,
+      windowScale: 0.78,
+      pressureDrift: 1.8,
     },
     {
       name: "OBSIDIAN CORE",
@@ -32,8 +36,10 @@
       density: 0.85,
       scrollSpeed: 470,
       rootFreq: 146.83, // D3
-      valveCueDuration: 1.5,
-      valveCueInterval: 4.5,
+      valveCueDuration: 1.25,
+      valveCueInterval: 3.6,
+      windowScale: 0.68,
+      pressureDrift: 2.6,
     },
   ];
 
@@ -558,6 +564,11 @@
 
     handleLaneHit(lane) {
       const t = this.songTime();
+      const ws = this.track ? this.track.windowScale : 1.0;
+      const winPerfect = HIT_WINDOWS.PERFECT * ws;
+      const winGreat = HIT_WINDOWS.GREAT * ws;
+      const winGood = HIT_WINDOWS.GOOD * ws;
+
       let bestNote = null;
       let bestDiff = Infinity;
 
@@ -571,7 +582,7 @@
         }
       }
 
-      if (!bestNote || bestDiff > HIT_WINDOWS.GOOD) {
+      if (!bestNote || bestDiff > winGood) {
         this.laneFlash[lane] = 0.25;
         return;
       }
@@ -581,11 +592,11 @@
       let pts = 100;
       let pressureGain = 1.5;
 
-      if (bestDiff <= HIT_WINDOWS.PERFECT) {
+      if (bestDiff <= winPerfect) {
         quality = "PERFECT";
         pts = 300;
         pressureGain = 4;
-      } else if (bestDiff <= HIT_WINDOWS.GREAT) {
+      } else if (bestDiff <= winGreat) {
         quality = "GREAT";
         pts = 200;
         pressureGain = 2.5;
@@ -973,6 +984,15 @@
 
       if (this.bridgeActive) {
         this.pressure = Math.min(100, this.pressure + 1.5 * dt);
+      }
+
+      // Ambient pressure drift on Level 2+
+      if (this.track && this.track.pressureDrift > 0) {
+        this.pressure = Math.max(0, this.pressure - this.track.pressureDrift * dt);
+        if (this.pressure <= 0) {
+          this.finishGame(true);
+          return;
+        }
       }
 
       const inSafeBand = this.pressure >= 55 && this.pressure <= 85;
