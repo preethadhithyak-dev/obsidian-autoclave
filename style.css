@@ -308,7 +308,14 @@ h2 {
   flex-direction: column;
   gap: 6px;
   padding-left: 12px;
+  padding-bottom: 12px;
   border-left: 2px solid rgba(255, 106, 0, 0.55);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.inst-item:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
 }
 
 .inst-label {
