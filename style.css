@@ -71,7 +71,9 @@ body {
 
 .hud-stats {
   display: flex;
-  gap: 22px;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 .stat-box {

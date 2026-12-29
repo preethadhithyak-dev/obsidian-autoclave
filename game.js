@@ -813,6 +813,37 @@
       document.getElementById("hud-combo").textContent = `${this.combo}x`;
       document.getElementById("hud-acc").textContent = `${this.getAccuracy().toFixed(1)}%`;
 
+      const lvlEl = document.getElementById("hud-level");
+      if (lvlEl) {
+        lvlEl.textContent = `LVL ${this.selectedTrackIdx + 1}`;
+      }
+
+      const pressEl = document.getElementById("hud-pressure");
+      if (pressEl) {
+        const p = Math.round(this.pressure);
+        pressEl.textContent = `${p}%`;
+        pressEl.style.color = p >= 55 && p <= 85 ? "#2ee59d" : p < 30 ? "#ff3b5c" : "#ff6a00";
+      }
+
+      const valveEl = document.getElementById("hud-valve-timer");
+      if (valveEl) {
+        if (this.cycleCue) {
+          valveEl.textContent = `${this.cycleCue.timer.toFixed(1)}s`;
+          valveEl.style.color = this.cycleCue.timer < 0.6 ? "#ff3b5c" : "#ff6a00";
+        } else {
+          valveEl.textContent = "STANDBY";
+          valveEl.style.color = "#00e5ff";
+        }
+      }
+
+      const traysEl = document.getElementById("hud-trays");
+      if (traysEl && this.trays) {
+        const doneCount = this.trays.filter((t) => t.done).length;
+        const active = this.trays[this.activeTrayIdx];
+        const pct = active ? ` (${Math.round(active.progress)}%)` : " (DONE)";
+        traysEl.textContent = `${doneCount}/${this.trays.length}${pct}`;
+      }
+
       const fill = document.getElementById("hud-vitric-fill");
       const ventBtn = document.getElementById("btn-vent");
       if (fill && ventBtn) {
@@ -1053,6 +1084,9 @@
         if (f.life <= 0) this.floatingTexts.splice(i, 1);
       }
 
+      if (this.state === "PLAYING") {
+        this.updateHUD();
+      }
       if (t >= this.chart.endTime) {
         this.finishGame(false);
       }
